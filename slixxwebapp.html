@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Slixx Stream · Ultimate Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --gold: #FFD700; --gold2: #c9a800; --black: #000; --ease: cubic-bezier(0.4,0,0.2,1); }
+    html, body { height: 100%; background: var(--black); color: #fff; font-family: 'Barlow', 'Segoe UI', sans-serif; overflow: hidden; }
+
+    /* ========== EMAIL AUTH SCREENS ========== */
+    .auth-container { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255,215,0,.13), transparent 60%), #000; z-index: 10001; display: flex; align-items: center; justify-content: center; }
+    .auth-container.hide { display: none; }
+    .glass-panel { background: rgba(10, 10, 15, 0.9); backdrop-filter: blur(16px); border-radius: 2rem; padding: 0.25rem; box-shadow: 0 30px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,215,0,0.15); width: 100%; max-width: 440px; }
+    .screen { background: #0c0c10; border-radius: 1.8rem; padding: 2.5rem 2rem; width: 100%; text-align: center; border: 1px solid rgba(255,215,0,0.12); display: none; }
+    .screen.active { display: block; animation: fadeUp 0.35s cubic-bezier(.4,0,.2,1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .brand { font-size: 1.85rem; font-weight: 900; letter-spacing: 0.12em; background: linear-gradient(135deg, #FFD966 30%, #F5B800); background-clip: text; -webkit-background-clip: text; color: transparent; text-transform: uppercase; }
+    .brand-sub { color: #7a6830; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; margin-top: 0.25rem; margin-bottom: 2rem; }
+    .input-group { margin: 0.85rem 0; text-align: left; }
+    label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; color: #a08840; display: block; margin-bottom: 0.45rem; }
+    input { width: 100%; padding: 13px 16px; background: #131318; border: 1.5px solid #252530; border-radius: 0.9rem; font-size: 0.95rem; color: #f0ead0; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    input:focus { border-color: #f5c542; box-shadow: 0 0 0 3px rgba(245,197,66,0.15); }
+    .btn-primary { width: 100%; padding: 14px; background: linear-gradient(100deg, #f5b800, #ffcf4a); border: none; border-radius: 2rem; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.06em; color: #0a0800; cursor: pointer; margin-top: 1.25rem; transition: transform 0.15s, opacity 0.15s; }
+    .btn-primary:hover { transform: translateY(-2px); opacity: 0.9; }
+    .link { margin-top: 1rem; color: #7a6830; font-size: 0.82rem; cursor: pointer; display: inline-block; border-bottom: 1px dotted transparent; transition: color 0.15s, border-color 0.15s; }
+    .link:hover { color: #ffd966; border-bottom-color: #ffd966; }
+    .links-row { display: flex; justify-content: space-between; margin-top: 1.25rem; }
+    .message { font-size: 0.82rem; margin-top: 1rem; padding: 0.6rem 0.9rem; border-radius: 0.6rem; text-align: left; display: none; }
+    .message.show { display: block; }
+    .error-msg { color: #ffaa88; background: rgba(220,70,40,0.12); border-left: 3px solid #ff6644; }
+    .success-msg { color: #b9f6a3; background: rgba(80,200,60,0.08); border-left: 3px solid #88ee66; }
+    .divider { border: none; border-top: 1px solid rgba(255,215,0,0.1); margin: 1.75rem 0; }
+
+    /* ========== TOTP / PIN SCREENS ========== */
+    .totp-screen, .pin-screen { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255,215,0,.13), transparent 60%), #000; z-index: 10002; display: none; align-items: center; justify-content: center; }
+    .totp-screen.visible, .pin-screen.visible { display: flex; }
+    .auth-card { background: #080808; padding: 48px 42px 40px; border-radius: 24px; border: 1px solid #1e1e1e; width: min(370px, 94vw); text-align: center; box-shadow: 0 50px 120px rgba(0,0,0,.9); }
+    .auth-logo { font-family: 'Bebas Neue', sans-serif; font-size: 42px; color: var(--gold); text-shadow: 0 0 40px rgba(255,215,0,.3); margin-bottom: 4px; }
+    .auth-step-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,215,0,.4); margin-bottom: 28px; }
+    .auth-field-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,215,0,.55); display: block; text-align: left; margin-bottom: 8px; }
+    .auth-input { background: #0a0a0a; border: 2px solid #222; color: var(--gold); font-size: 2rem; text-align: center; padding: 14px; border-radius: 14px; width: 100%; margin-bottom: 20px; letter-spacing: 8px; }
+    .auth-input.pw { font-size: 1.4rem; letter-spacing: 4px; }
+    .auth-btn { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #000; border: none; padding: 16px; border-radius: 12px; font-weight: 900; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 1rem; }
+    .auth-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .auth-err { color: #ff6060; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    .auth-notice { background: #0e0e0e; border-left: 3px solid var(--gold); padding: 12px 14px; margin-bottom: 22px; border-radius: 6px; color: #999; font-size: .82rem; text-align: left; }
+    .auth-notice a { color: var(--gold); }
+    .auth-hint { margin-top: 14px; font-size: 0.8rem; }
+    .auth-hint a { color: rgba(255,215,0,.45); text-decoration: none; }
+    .auth-hint a:hover { color: var(--gold); }
+
+    /* ========== LOADING SCREEN ========== */
+    #loading-screen { position: fixed; inset: 0; background: #050505; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .5s; }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .ld-logo { font-family: 'Bebas Neue', sans-serif; font-size: 96px; color: var(--gold); text-shadow: 0 0 50px rgba(255,215,0,.6); margin-bottom: 6px; }
+    .ld-sub { font-size: 18px; letter-spacing: 4px; color: rgba(255,215,0,.6); text-transform: uppercase; font-weight: 700; margin-bottom: 50px; }
+    .ld-spinner { width: 70px; height: 70px; border: 6px solid #1a1a1a; border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 36px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ld-bar { width: min(480px, 80vw); height: 8px; background: #222; border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+    .ld-progress { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold2), var(--gold)); transition: width .3s; }
+    .ld-timer, .ld-status, .ld-count { font-size: 16px; color: #ccc; margin-top: 8px; }
+    .ld-stats { display: flex; gap: 48px; margin-top: 28px; }
+    .ld-stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--gold); display: block; }
+
+    /* ========== MAIN APP UI ========== */
+    #home-ui { position: fixed; inset: 0; background: #000; z-index: 100; display: none; flex-direction: row; opacity: 0; transition: opacity .4s; overflow: hidden; }
+    #home-ui.visible { display: flex; }
+    #home-ui.active { opacity: 1; }
+    .sidebar { width: 230px; flex: 0 0 230px; height: 100%; background: linear-gradient(180deg, #000 0%, #080808 100%); border-right: 2px solid rgba(255,215,0,.12); display: flex; flex-direction: column; transform: translateX(-100%); transition: transform .3s; z-index: 10; }
+    .sidebar.open { transform: translateX(0); }
+    .sb-brand { padding: 28px 22px 22px; border-bottom: 1px solid rgba(255,215,0,.1); }
+    .sb-brand-name { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 12px rgba(255,215,0,.4); }
+    .sb-brand-sub { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,215,0,.5); margin-top: 4px; font-weight: 700; }
+    .sb-nav { flex: 1; padding: 14px 0; }
+    .sb-item { display: flex; flex-direction: column; align-items: center; padding: 20px 16px; cursor: pointer; border-left: 3px solid transparent; transition: all .2s; outline: none; }
+    .sb-item.focused, .sb-item:focus-visible { background: rgba(255,215,0,.25); border-left-color: var(--gold); }
+    .sb-item.active { background: rgba(255,215,0,.15); border-left-color: var(--gold); }
+    .sb-icon { font-size: 32px; color: var(--gold); }
+    .sb-dots { display: flex; gap: 6px; }
+    .sb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+    .sb-label { font-size: 18px; font-weight: 900; color: var(--gold); text-shadow: 0 0 6px rgba(255,215,0,.5); }
+    .sb-links { padding: 12px 18px; border-top: 1px solid rgba(255,215,0,.08); }
+    .sb-link { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: #aaa; outline: none; }
+    .sb-link.focused, .sb-link:focus-visible { background: rgba(255,215,0,.2); color: var(--gold); }
+    .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .topbar, .page-header, .grid-scroll { position: relative; z-index: 1; }
+    .topbar { display: flex; align-items: center; gap: 14px; padding: 16px 24px; background: rgba(0,0,0,.7); border-bottom: 1px solid rgba(255,215,0,.07); flex-wrap: wrap; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .menu-toggle, .open-grid-btn, .search-input { outline: none; }
+    .menu-toggle:focus-visible, .open-grid-btn:focus-visible, .search-input:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,215,0,.5); }
+    .menu-toggle { background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,215,0,.4); color: var(--gold); font-size: 24px; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; }
+    .open-grid-btn { background: linear-gradient(135deg, rgba(255,215,0,.15), rgba(201,168,0,.1)); border: 1.5px solid var(--gold); color: var(--gold); font-weight: 900; padding: 8px 18px; border-radius: 40px; cursor: pointer; }
+    .search-wrap { position: relative; flex: 1; max-width: 580px; }
+    .search-prefix { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: rgba(255,215,0,.4); }
+    .search-input { width: 100%; background: #000; border: 2px solid rgba(255,215,0,.2); color: #fff; font-size: 17px; padding: 13px 20px 13px 52px; border-radius: 8px; }
+    .page-header { padding: 16px 26px 6px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--gold); }
+    .countdown-box { background: #1a1a1a; padding: 8px 16px; border-radius: 20px; color: var(--gold); font-weight: 700; }
+    .grid-scroll { flex: 1; overflow-y: auto; padding: 14px 26px 50px; }
+    .channel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .ch-card { background: #0a0a0a; border: 1.5px solid rgba(255,215,0,.12); border-radius: 14px; cursor: pointer; transition: all .25s; outline: none; }
+    .ch-card.focused, .ch-card:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); transform: scale(1.02); }
+    .ch-thumb { aspect-ratio: 16/9; background: #060606; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ch-initials { font-family: 'Bebas Neue', sans-serif; font-size: 40px; color: rgba(255,215,0,.45); }
+    .ch-body { padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; }
+    .ch-name { font-size: 13px; font-weight: 700; color: #f0f0f0; }
+    .fav-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,215,0,.18); background: rgba(0,0,0,.4); color: rgba(255,215,0,.6); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .fav-btn.on { background: rgba(255,215,0,.18); color: var(--gold); }
+    .empty-state { text-align: center; padding: 80px 20px; color: rgba(255,215,0,.3); }
+
+    /* ========== DASHBOARD ========== */
+    .dashboard-panel { background: #0a0a0a; border-radius: 24px; padding: 30px; margin: 20px; border: 1px solid rgba(255,215,0,0.2); text-align: center; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .dashboard-title { font-size: 28px; color: var(--gold); margin-bottom: 20px; }
+    .data-row { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #222; color: #ccc; }
+    .data-label { font-weight: bold; color: var(--gold); }
+    .dashboard-buttons { display: flex; gap: 20px; justify-content: center; margin-top: 30px; }
+    .btn-warning { background: #331100; border: 1px solid #ff6644; color: #ffaa88; margin-top: 0; }
+    .btn-warning:hover { background: #552200; }
+
+    /* ========== PLAYER ========== */
+    #player-stage { position: fixed; inset: 0; background: #000; z-index: 200; display: none; flex-direction: column; opacity: 0; transition: opacity .35s; }
+    #player-stage.visible { display: flex; }
+    #player-stage.active { opacity: 1; }
+    .player-topbar { display: flex; justify-content: space-between; padding: 14px 22px; background: rgba(0,0,0,.85); border-bottom: 1px solid rgba(255,215,0,.1); }
+    .player-info { display: flex; align-items: center; gap: 14px; }
+    .player-logo { width: 46px; height: 46px; background: #111; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .player-fav-btn, .player-menu-btn { background: rgba(255,215,0,.08); border: 1px solid rgba(255,215,0,.25); color: var(--gold); width: 44px; height: 44px; border-radius: 12px; cursor: pointer; }
+    .player-body { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+    #v-player { width: 100%; height: 100%; object-fit: contain; }
+    #e-player { position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: none; }
+    #player-spinner, #player-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,.9); color: var(--gold); padding: 20px; border-radius: 12px; display: none; z-index: 50; }
+    .player-sidebar { position: absolute; top: 0; left: 0; width: 260px; height: 100%; background: linear-gradient(135deg, #080808, #000); border-right: 2px solid rgba(255,215,0,.2); transform: translateX(-100%); transition: transform .3s; z-index: 500; padding: 70px 20px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(12px); }
+    .player-sidebar.open { transform: translateX(0); }
+    .player-sidebar-btn { background: rgba(0,0,0,.7); border: 1px solid rgba(255,215,0,.3); padding: 14px 18px; border-radius: 14px; color: var(--gold); cursor: pointer; display: flex; align-items: center; gap: 12px; }
+
+    /* ========== SERVICE CONTAINER ========== */
+    .service-container { display: flex; justify-content: center; align-items: flex-start; padding: 20px; }
+    .service-card { background: #0a0a0a; border: 1px solid rgba(255,215,0,0.2); border-radius: 20px; padding: 30px; max-width: 500px; width: 100%; }
+    .service-title { font-size: 24px; color: var(--gold); margin-bottom: 16px; }
+    .service-expiry { color: #aaa; margin-bottom: 12px; }
+    .service-countdown { font-family: 'Bebas Neue', sans-serif; font-size: 42px; color: var(--gold); margin-bottom: 16px; }
+    .service-progress { background: #1a1a1a; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 12px; }
+    .service-progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold)); }
+    .service-note { color: #888; font-size: 0.85rem; }
+
+    @media (max-width: 600px) { .topbar-left { flex-wrap: wrap; } .search-wrap { width: 100%; } .open-grid-btn { padding: 6px 12px; } }
+  </style>
+</head>
+<body>
+
+<!-- ========== STEP 1: EMAIL/PASSWORD AUTH SCREENS ========== -->
+<div id="authContainer" class="auth-container">
+  <div class="glass-panel">
+
+    <!-- Sign Up Screen (shown first) -->
+    <div id="signupScreen" class="screen active">
+      <div class="brand">Slixx Stream</div>
+      <div class="brand-sub">Create your account</div>
+      <div class="input-group"><label>Your Name</label><input id="suName" type="text" placeholder="First &amp; last name" autocomplete="name"></div>
+      <div class="input-group"><label>Email</label><input id="suEmail" type="email" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="input-group"><label>Password</label><input id="suPass" type="password" placeholder="Min. 6 characters" autocomplete="new-password"></div>
+      <button class="btn-primary" id="signupBtn">Create Account</button>
+      <div id="suMsg" class="message"></div>
+      <hr class="divider">
+      <div class="link" id="gotoLoginLink">Already have an account? Sign in</div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen">
+      <div class="brand">Slixx Stream</div>
+      <div class="brand-sub">Welcome back</div>
+      <div class="input-group"><label>Email</label><input id="liEmail" type="email" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="input-group"><label>Password</label><input id="liPass" type="password" placeholder="Your password" autocomplete="current-password"></div>
+      <button class="btn-primary" id="loginBtn">Sign In</button>
+      <div id="liMsg" class="message"></div>
+      <hr class="divider">
+      <div class="links-row">
+        <div class="link" id="gotoSignupLink">No account? Create one</div>
+        <div class="link" id="gotoForgotLink">Forgot password?</div>
+      </div>
+    </div>
+
+    <!-- Forgot Password Screen -->
+    <div id="forgotScreen" class="screen">
+      <div class="brand">Slixx Stream</div>
+      <div class="brand-sub">Reset your password</div>
+      <div class="input-group"><label>Email Address</label><input id="fpEmail" type="email" placeholder="Account email" autocomplete="email"></div>
+      <div class="input-group"><label>New Password</label><input id="fpPass" type="password" placeholder="Min. 6 characters" autocomplete="new-password"></div>
+      <div class="input-group"><label>Confirm New Password</label><input id="fpPassConfirm" type="password" placeholder="Repeat new password" autocomplete="new-password"></div>
+      <button class="btn-primary" id="forgotBtn">Reset Password</button>
+      <div id="fpMsg" class="message"></div>
+      <hr class="divider">
+      <div class="link" id="gotoLoginFromForgot">Back to Sign In</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== STEP 2: TOTP SCREEN ========== -->
+<div id="totp-screen" class="totp-screen">
+  <div class="auth-card">
+    <div class="auth-logo">SLIXX STREAM</div>
+    <div class="auth-step-label">Step 1 of 2 &middot; Authentication Code</div>
+    <div class="auth-notice">📞 <strong>Call <a href="tel:5013517031">501-351-7031</a></strong> to unlock Slixx Stream after 30 days.</div>
+    <label class="auth-field-label">6-Digit Code</label>
+    <input type="text" id="totp-input" class="auth-input" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+    <button class="auth-btn" id="totp-btn">Verify Code →</button>
+    <div class="auth-err" id="totp-err"></div>
+    <div class="auth-hint"><a href="#" onclick="alert('Call 501-351-7031 for TOTP recovery.');return false;">Forgot code?</a></div>
+  </div>
+</div>
+
+<!-- ========== STEP 3: MASTER PIN SCREEN ========== -->
+<div id="pin-screen" class="pin-screen">
+  <div class="auth-card">
+    <div class="auth-logo">SLIXX STREAM</div>
+    <div class="auth-step-label">Step 2 of 2 &middot; Master Password</div>
+    <label class="auth-field-label">Password</label>
+    <input type="password" id="pin-input" class="auth-input pw" placeholder="••••••••" autocomplete="current-password">
+    <button class="auth-btn" id="pin-btn">Unlock Access →</button>
+    <div class="auth-err" id="pin-err"></div>
+  </div>
+</div>
+
+<!-- ========== LOADING SCREEN ========== -->
+<div id="loading-screen">
+  <div class="ld-logo">SLIXX STREAM</div>
+  <div class="ld-sub">Initializing secure stream environment</div>
+  <div class="ld-spinner"></div>
+  <div class="ld-bar"><div class="ld-progress" id="ld-progress"></div></div>
+  <div class="ld-timer" id="ld-timer">35s remaining</div>
+  <div class="ld-status" id="ld-status">Activating proxies...</div>
+  <div class="ld-count" id="ld-count">Channels found: 0</div>
+  <div class="ld-stats">
+    <div class="ld-stat"><span class="ld-stat-val" id="stat-pl">0</span>Playlists</div>
+    <div class="ld-stat"><span class="ld-stat-val" id="stat-pr">0</span>Processed</div>
+    <div class="ld-stat"><span class="ld-stat-val" id="stat-px">3</span>Proxies</div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="home-ui">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-name">Slixx Stream</div>
+      <div class="sb-brand-sub">Gold Edition</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-item" data-view="home" tabindex="0"><div class="sb-icon">⌂</div><div class="sb-label">Home</div></div>
+      <div class="sb-item" data-view="channels" tabindex="0"><div class="sb-dots"><div class="sb-dot"></div><div class="sb-dot"></div><div class="sb-dot"></div></div><div class="sb-label">Channels</div></div>
+      <div class="sb-item" data-view="favorites" tabindex="0"><div class="sb-icon">♥</div><div class="sb-label">Favorites List</div></div>
+      <div class="sb-item" data-view="service" tabindex="0"><div class="sb-icon">⚙️</div><div class="sb-label">Service</div></div>
+      <div class="sb-item" data-view="dashboard" tabindex="0"><div class="sb-icon">📊</div><div class="sb-label">My Data</div></div>
+    </nav>
+    <div class="sb-links">
+      <div class="sb-link" data-external="https://redirectportalhd.pages.dev/" tabindex="0"><div class="sb-link-dot"></div> More Channels</div>
+      <div class="sb-link" data-external="https://slixxtvguide.pages.dev/" tabindex="0"><div class="sb-link-dot"></div> TV Guide</div>
+      <div class="sb-link" id="nav-logout" tabindex="0"><div class="sb-link-dot"></div> Sign Out</div>
+    </div>
+  </aside>
+  <div class="content">
+    <div class="page-header">
+      <div class="page-title" id="page-title">Slixx Perks Home</div>
+      <div class="page-sub" id="page-sub"></div>
+      <div class="countdown-box" id="countdown-display">30d 00:00:00</div>
+    </div>
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="menu-toggle" id="main-menu-toggle" tabindex="0">☰</div>
+        <div class="open-grid-btn" id="open-grid-btn" tabindex="0"><span>▦</span> Open Grid</div>
+        <div class="search-wrap">
+          <span class="search-prefix">…</span>
+          <input type="text" id="search-input" class="search-input" placeholder="Search all channels..." tabindex="0">
+        </div>
+      </div>
+    </div>
+    <div class="grid-scroll" id="grid-scroll">
+      <div class="channel-grid" id="channel-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PLAYER ========== -->
+<div id="player-stage">
+  <div class="player-topbar">
+    <div class="player-info">
+      <div class="player-logo"><img id="player-logo-img" src="" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:6px;"></div>
+      <div>
+        <div class="player-ch" id="player-ch-name">Channel</div>
+        <div class="player-ch-sub" style="color:#666;font-size:12px;">Now Playing</div>
+      </div>
+    </div>
+    <div class="player-actions-group" style="display:flex;gap:10px;">
+      <button class="player-fav-btn" id="player-fav-btn">♡</button>
+      <button class="player-menu-btn" id="player-menu-btn">☰</button>
+    </div>
+  </div>
+  <div class="player-body">
+    <video id="v-player" controls preload="none" playsinline></video>
+    <iframe id="e-player" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="autoplay; fullscreen; encrypted-media"></iframe>
+    <div id="player-spinner">⏳ Loading stream...</div>
+    <div id="player-msg"></div>
+  </div>
+  <div class="player-sidebar" id="player-sidebar">
+    <div class="player-sidebar-btn" id="player-sidebar-back"><span>←</span> Back to Channels</div>
+    <div class="player-sidebar-btn" id="player-sidebar-allchannels"><span>📡</span> All Channels</div>
+    <div class="player-sidebar-btn" id="player-sidebar-favorites"><span>♥</span> Favorites</div>
+    <div class="player-sidebar-btn" id="player-sidebar-tvguide"><span>📺</span> TV Guide</div>
+    <div class="player-sidebar-btn" id="player-sidebar-more"><span>➕</span> More Channels</div>
+    <div class="player-sidebar-btn" id="player-sidebar-backtosearch"><span>🔍</span> Back to Search</div>
+  </div>
+</div>
+
+<!-- HLS.js + Dash.js -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+<!-- otplib for TOTP verification -->
+<script src="https://cdn.jsdelivr.net/npm/otplib@12.0.1/otplib-browser.js"></script>
+
+<script>
+(function(){
+'use strict';
+
+// ==================== INDEXEDDB HELPER ====================
+let db = null;
+const DB_NAME = 'SlixxStreamDB';
+const DB_VERSION = 1;
+const USER_STORE = 'users';
+const USER_DATA_STORE = 'userData';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { db = request.result; resolve(db); };
+    request.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(USER_STORE)) d.createObjectStore(USER_STORE, { keyPath: 'email' });
+      if (!d.objectStoreNames.contains(USER_DATA_STORE)) d.createObjectStore(USER_DATA_STORE, { keyPath: 'email' });
+    };
+  });
+}
+
+async function saveUserToDB(user) {
+  if (!db) await openDB();
+  const tx = db.transaction(USER_STORE, 'readwrite');
+  tx.objectStore(USER_STORE).put(user);
+  return new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+}
+
+async function getUserFromDB(email) {
+  if (!db) await openDB();
+  const tx = db.transaction(USER_STORE, 'readonly');
+  const req = tx.objectStore(USER_STORE).get(email.toLowerCase());
+  return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+}
+
+async function getAllUsersFromDB() {
+  if (!db) await openDB();
+  const tx = db.transaction(USER_STORE, 'readonly');
+  const req = tx.objectStore(USER_STORE).getAll();
+  return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result || []); req.onerror = () => reject(req.error); });
+}
+
+async function saveUserDataToDB(email, data) {
+  if (!db) await openDB();
+  const tx = db.transaction(USER_DATA_STORE, 'readwrite');
+  tx.objectStore(USER_DATA_STORE).put({ email: email.toLowerCase(), ...data });
+  return new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+}
+
+async function getUserDataFromDB(email) {
+  if (!db) await openDB();
+  const tx = db.transaction(USER_DATA_STORE, 'readonly');
+  const req = tx.objectStore(USER_DATA_STORE).get(email.toLowerCase());
+  return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error); });
+}
+
+// ==================== SEED DEFAULT USER ====================
+async function initDatabaseAndSeed() {
+  await openDB();
+  const existingUsers = await getAllUsersFromDB();
+  if (existingUsers.length === 0) {
+    const defaultUser = { email: 'demo@slixx.com', name: 'Demo User', password: 'demo123', createdAt: Date.now() };
+    await saveUserToDB(defaultUser);
+    await saveUserDataToDB(defaultUser.email, { favorites: [], serviceExpiry: null });
+  }
+}
+initDatabaseAndSeed().catch(console.warn);
+
+// ==================== AUTH STATE ====================
+let currentSessionUser = null;
+
+// ==================== EMAIL AUTH UI ====================
+const authContainer = document.getElementById('authContainer');
+const signupScreen  = document.getElementById('signupScreen');
+const loginScreen   = document.getElementById('loginScreen');
+const forgotScreen  = document.getElementById('forgotScreen');
+
+function showEmailScreen(screen) {
+  signupScreen.classList.remove('active');
+  loginScreen.classList.remove('active');
+  forgotScreen.classList.remove('active');
+  if (screen === 'signup') signupScreen.classList.add('active');
+  else if (screen === 'login') loginScreen.classList.add('active');
+  else if (screen === 'forgot') forgotScreen.classList.add('active');
+}
+
+function setMsg(el, text, isError) {
+  el.textContent = text;
+  el.className = 'message show ' + (isError ? 'error-msg' : 'success-msg');
+  if (!isError) setTimeout(() => { el.className = 'message'; }, 5000);
+}
+
+document.getElementById('signupBtn').onclick = async () => {
+  const name  = document.getElementById('suName').value.trim();
+  const email = document.getElementById('suEmail').value.trim();
+  const pass  = document.getElementById('suPass').value;
+  const msg   = document.getElementById('suMsg');
+  if (!name || !email || !pass) return setMsg(msg, 'Please fill in all fields.', true);
+  if (pass.length < 6) return setMsg(msg, 'Password must be at least 6 characters.', true);
+  const existing = await getUserFromDB(email);
+  if (existing) return setMsg(msg, 'Email already registered. Sign in instead.', true);
+  await saveUserToDB({ email: email.toLowerCase(), name, password: pass, createdAt: Date.now() });
+  await saveUserDataToDB(email.toLowerCase(), { favorites: [], serviceExpiry: null });
+  setMsg(msg, 'Account created! Redirecting to sign in...', false);
+  setTimeout(() => showEmailScreen('login'), 1500);
+};
+
+document.getElementById('loginBtn').onclick = async () => {
+  const email = document.getElementById('liEmail').value.trim();
+  const pass  = document.getElementById('liPass').value;
+  const msg   = document.getElementById('liMsg');
+  if (!email || !pass) return setMsg(msg, 'Please fill in all fields.', true);
+  const user = await getUserFromDB(email);
+  if (!user || user.password !== pass) return setMsg(msg, 'Invalid email or password.', true);
+  const sessionData = { email: user.email, name: user.name };
+  localStorage.setItem('slixx_session', JSON.stringify(sessionData));
+  currentSessionUser = sessionData;
+  authContainer.classList.add('hide');
+  showTotp();
+};
+
+document.getElementById('forgotBtn').onclick = async () => {
+  const email       = document.getElementById('fpEmail').value.trim();
+  const newPass     = document.getElementById('fpPass').value;
+  const confirmPass = document.getElementById('fpPassConfirm').value;
+  const msg         = document.getElementById('fpMsg');
+  if (!email || !newPass || !confirmPass) return setMsg(msg, 'Please fill in all fields.', true);
+  if (newPass !== confirmPass) return setMsg(msg, 'Passwords do not match.', true);
+  if (newPass.length < 6) return setMsg(msg, 'Password must be at least 6 characters.', true);
+  const user = await getUserFromDB(email);
+  if (user) {
+    user.password = newPass;
+    await saveUserToDB(user);
+    setMsg(msg, 'Password reset successfully. Please sign in.', false);
+    setTimeout(() => showEmailScreen('login'), 2000);
+  } else {
+    setMsg(msg, 'No account found with that email.', true);
+  }
+};
+
+document.getElementById('gotoLoginLink').onclick      = () => showEmailScreen('login');
+document.getElementById('gotoSignupLink').onclick     = () => showEmailScreen('signup');
+document.getElementById('gotoForgotLink').onclick     = () => showEmailScreen('forgot');
+document.getElementById('gotoLoginFromForgot').onclick = () => showEmailScreen('login');
+
+// ==================== TOTP + MASTER PIN ====================
+// TOTP secret updated as requested
+const TOTP_SECRET = 'RLL7AZVLIVZDLP4GJGAWN7S2R6MKLJWW';
+const MASTER_PIN  = 'mrmainstream2008156';
+
+function showTotp() {
+  document.getElementById('totp-screen').classList.add('visible');
+  document.getElementById('pin-screen').classList.remove('visible');
+  setTimeout(() => document.getElementById('totp-input').focus(), 100);
+}
+
+function showPin() {
+  document.getElementById('totp-screen').classList.remove('visible');
+  document.getElementById('pin-screen').classList.add('visible');
+  setTimeout(() => document.getElementById('pin-input').focus(), 100);
+}
+
+function verifyTOTP() {
+  const code = document.getElementById('totp-input').value.trim();
+  const err  = document.getElementById('totp-err');
+  err.textContent = '';
+  if (!/^\d{6}$/.test(code)) { err.textContent = 'Enter a 6-digit code.'; return; }
+  try {
+    const { authenticator } = window.otplib;
+    // Allow 1-step window for clock drift
+    authenticator.options = { window: 1 };
+    if (authenticator.check(code, TOTP_SECRET)) {
+      showPin();
+    } else {
+      err.textContent = 'Invalid code. Please try again.';
+    }
+  } catch(e) {
+    err.textContent = 'Verification error. Please try again.';
+  }
+}
+
+function verifyPIN() {
+  const pin = document.getElementById('pin-input').value;
+  const err = document.getElementById('pin-err');
+  err.textContent = '';
+  if (pin !== MASTER_PIN) { err.textContent = 'Incorrect password.'; return; }
+  document.getElementById('pin-screen').classList.remove('visible');
+  startLoading();
+  history.pushState(null, '', location.href);
+}
+
+document.getElementById('totp-btn').addEventListener('click', verifyTOTP);
+document.getElementById('totp-input').addEventListener('keydown', e => { if (e.key === 'Enter') verifyTOTP(); });
+document.getElementById('pin-btn').addEventListener('click', verifyPIN);
+document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') verifyPIN(); });
+
+// ==================== CHECK EXISTING SESSION ====================
+// Only bypass login screen — still require TOTP + PIN each session for security
+const savedSession = localStorage.getItem('slixx_session');
+if (savedSession) {
+  try {
+    currentSessionUser = JSON.parse(savedSession);
+    // Already authenticated email/pass — go straight to TOTP
+    authContainer.classList.add('hide');
+    showTotp();
+  } catch(e) {
+    localStorage.removeItem('slixx_session');
+  }
+}
+
+// ==================== CORE CONSTANTS ====================
+const PROXIES = [
+  'https://slixxworkerextreme.musicmashupstv.workers.dev',
+  'https://vstlixxstream.vercel.app/api/proxy',
+  'https://netlifyslixxproxy.netlify.app/.netlify/functions/proxy'
+];
+const REMOTE_INDEXES = [
+  'https://raw.githubusercontent.com/musicmashupstv-hue/m3uheaven/refs/heads/main/m3u',
+  'https://raw.githubusercontent.com/musicmashupstv-hue/rideofyourlife/refs/heads/main/playlistslixx.m3u',
+  'https://raw.githubusercontent.com/musicmashupstv-hue/githubcousin/refs/heads/main/playlists.json'
+];
+const REFRESH_PLAYLIST_URL = 'https://proxy.smartcdn.org/get.php?username=sub_uy3sg72m&password=zkwr-dvcc-496g&include=all';
+const REFRESH_INTERVAL_MS  = 15000;
+const HARDCODED_URLS = [
+  'https://iptv-org.github.io/iptv/index.m3u',
+  'https://iptv-org.github.io/iptv/categories/sports.m3u',
+  'https://iptv-org.github.io/iptv/countries/us.m3u',
+  'https://iptv-org.github.io/iptv/languages/eng.m3u',
+  'https://iptv-org.github.io/iptv/countries/ca.m3u',
+  'https://www.apsattv.com/ssungusa.m3u',
+  'https://i.mjh.nz/PlutoTV/all.m3u8',
+  'https://i.mjh.nz/Stirr/all.m3u8',
+  'https://tvpass.org/playlist/m3u'
+];
+
+const isWebEmbed = (url) => { try { const host = new URL(url).hostname; return host.includes('pluto.tv') || host.includes('stirr.com'); } catch { return false; } };
+function normalizeUrl(url) { return url.replace(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/, 'https://raw.githubusercontent.com/$1/$2/$3'); }
+const $ = id => document.getElementById(id);
+
+let hlsInst = null, dashInst = null;
+let masterDb = [], currentView = 'home', currentSearch = '', displayedCount = 0;
+let stopLoading = false, playlistsProcessed = 0, totalPlaylists = 0, proxyIdx = 0;
+let refreshInterval = null, currentPlayingChannel = null;
+let currentFocusIndex = -1, focusedSidebarIndex = -1, topBarFocusIndex = -1;
+const sidebarItems = Array.from(document.querySelectorAll('.sb-nav .sb-item'));
+const topBarElements = [$('main-menu-toggle'), $('open-grid-btn'), $('search-input')];
+let userFavorites = new Set();
+let userServiceExpiry = null;
+
+// ==================== USER DATA ====================
+async function loadUserSpecificData() {
+  if (!currentSessionUser) return;
+  const userData = await getUserDataFromDB(currentSessionUser.email);
+  if (userData) {
+    userFavorites = new Set(userData.favorites || []);
+    userServiceExpiry = userData.serviceExpiry || null;
+  } else {
+    userFavorites = new Set();
+    userServiceExpiry = null;
+  }
+  if (!userServiceExpiry) {
+    userServiceExpiry = Date.now() + 30 * 86400000;
+    await saveUserDataToDB(currentSessionUser.email, { favorites: Array.from(userFavorites), serviceExpiry: userServiceExpiry });
+  }
+  localStorage.setItem('service_expiry', userServiceExpiry.toString());
+}
+
+async function saveCurrentUserData() {
+  if (!currentSessionUser) return;
+  await saveUserDataToDB(currentSessionUser.email, { favorites: Array.from(userFavorites), serviceExpiry: userServiceExpiry });
+}
+
+// ==================== CHANNEL LOADING ====================
+async function proxyFetch(url) {
+  const proxy = PROXIES[proxyIdx % PROXIES.length];
+  proxyIdx++;
+  try {
+    const r = await fetch(`${proxy}?url=${encodeURIComponent(url)}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (r.ok) return await r.text();
+  } catch(e) {}
+  return null;
+}
+
+function parseM3U(text, isRefresh) {
+  const ch = []; const lines = text.split(/\r?\n/); let meta = null;
+  for (let line of lines) {
+    line = line.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF:')) {
+      const name  = (line.match(/tvg-name="([^"]+)"/i) || [])[1] || line.split(',').pop().trim();
+      const logo  = (line.match(/tvg-logo="([^"]+)"/i) || [])[1] || '';
+      const group = (line.match(/group-title="([^"]+)"/i) || [])[1] || '';
+      meta = { name, logo, group };
+    } else if (meta && (line.startsWith('http') || line.startsWith('rtmp'))) {
+      ch.push({ name: meta.name, logo: meta.logo, group: meta.group, stream: line, tag: 'hls', isStable: isRefresh });
+      meta = null;
+    }
+  }
+  return ch;
+}
+
+function parseContent(text, isRefresh) {
+  if (!text) return [];
+  const t = text.trim();
+  if (t.includes('#EXTINF')) return parseM3U(t, isRefresh);
+  return [];
+}
+
+function addChannels(arr) {
+  const existing = new Set(masterDb.map(c => c.stream));
+  let added = 0;
+  for (const ch of arr) {
+    if (!ch.stream || existing.has(ch.stream)) continue;
+    masterDb.push(ch); added++;
+  }
+  $('ld-count').textContent = `Channels found: ${masterDb.length}`;
+  if ($('home-ui').classList.contains('active') && ['home','channels','favorites'].includes(currentView)) renderGrid(true);
+  return added;
+}
+
+async function refreshSpecialPlaylist() {
+  try {
+    const raw = await proxyFetch(REFRESH_PLAYLIST_URL);
+    if (raw) {
+      const newCh = parseContent(raw, true);
+      if (newCh.length) {
+        masterDb = masterDb.filter(c => !c.isStable);
+        for (const ch of newCh) if (!masterDb.some(e => e.stream === ch.stream)) masterDb.push(ch);
+        if ($('home-ui').classList.contains('active')) renderGrid(true);
+      }
+    }
+  } catch(e) {}
+}
+
+// ==================== GRID RENDERING ====================
+function getViewData() {
+  let list = masterDb;
+  if (currentView === 'favorites') list = masterDb.filter(c => userFavorites.has(c.stream));
+  if (currentSearch) {
+    const q = currentSearch.toLowerCase();
+    list = list.filter(c => c.name.toLowerCase().includes(q) || (c.group || '').toLowerCase().includes(q));
+  }
+  if (currentView === 'home') return list.slice(0, 4);
+  return list;
+}
+
+function escapeHtml(s) { return (s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]); }
+
+function makeCard(ch) {
+  const div = document.createElement('div');
+  div.className = 'ch-card'; div.tabIndex = 0;
+  const isFav = userFavorites.has(ch.stream);
+  const initials = (ch.name || 'TV').slice(0,2).toUpperCase();
+  div.innerHTML = `<div class="ch-thumb"><div class="ch-initials">${initials}</div></div><div class="ch-body"><div><div class="ch-name">${escapeHtml(ch.name)}</div>${ch.group ? `<div class="ch-group" style="font-size:11px;color:#555;">${escapeHtml(ch.group)}</div>` : ''}</div><div class="fav-btn${isFav ? ' on' : ''}" data-stream="${escapeHtml(ch.stream)}">${isFav ? '♥' : '♡'}</div></div>`;
+  div.addEventListener('click', e => { if (e.target.closest('.fav-btn')) return; playChannel(ch); });
+  div.querySelector('.fav-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const s = e.currentTarget.getAttribute('data-stream');
+    if (userFavorites.has(s)) userFavorites.delete(s); else userFavorites.add(s);
+    saveCurrentUserData(); renderGrid(true);
+    if (currentPlayingChannel && currentPlayingChannel.stream === s) updatePlayerFavButton();
+  });
+  return div;
+}
+
+function renderGrid(reset) {
+  if (currentView === 'service') { updateServicePage(); return; }
+  if (currentView === 'dashboard') { showDashboard(); return; }
+  const grid = $('channel-grid');
+  if (!grid) return;
+  const data = getViewData();
+  $('page-title').textContent = { home:'Slixx Perks Home', channels:'All Channels', favorites:'Favorites List' }[currentView] || 'All Channels';
+  if (currentView === 'home') $('page-sub').textContent = 'Showing first 4 channels — visit Channels for the full list';
+  else $('page-sub').textContent = data.length ? `${data.length} channel${data.length !== 1 ? 's' : ''}` : '';
+  if (reset) { grid.innerHTML = ''; displayedCount = 0; }
+  if (!data.length) {
+    grid.innerHTML = `<div class="empty-state"><div style="font-size:48px">📺</div><div style="margin-top:12px">${currentView === 'favorites' ? 'No favorites yet — heart a channel to save it here.' : masterDb.length === 0 ? 'Loading channels...' : 'No channels match your search.'}</div></div>`;
+    resetFocus(); return;
+  }
+  if (currentView === 'home') { data.forEach(ch => grid.appendChild(makeCard(ch))); resetFocus(); return; }
+  const end = Math.min(displayedCount + 60, data.length);
+  for (let i = displayedCount; i < end; i++) grid.appendChild(makeCard(data[i]));
+  displayedCount = end;
+  const oldSent = grid.querySelector('.grid-sentinel');
+  if (oldSent) oldSent.remove();
+  if (displayedCount < data.length) {
+    const sent = document.createElement('div');
+    sent.className = 'grid-sentinel';
+    sent.style.cssText = 'text-align:center;padding:20px;color:rgba(255,215,0,.3);grid-column:1/-1;';
+    sent.textContent = `Showing ${displayedCount} of ${data.length}…`;
+    grid.appendChild(sent);
+  }
+  resetFocus();
+}
+
+function showDashboard() {
+  const favCount = userFavorites.size;
+  const expiry   = userServiceExpiry ? new Date(userServiceExpiry).toLocaleString() : 'Not set';
+  $('grid-scroll').innerHTML = `
+    <div class="dashboard-panel">
+      <div class="dashboard-title">📁 My Stored Data</div>
+      <div class="data-row"><span class="data-label">Email:</span><span>${escapeHtml(currentSessionUser ? currentSessionUser.email : 'N/A')}</span></div>
+      <div class="data-row"><span class="data-label">Name:</span><span>${escapeHtml(currentSessionUser ? currentSessionUser.name : 'N/A')}</span></div>
+      <div class="data-row"><span class="data-label">Favorites Count:</span><span>${favCount}</span></div>
+      <div class="data-row"><span class="data-label">Service Expiry:</span><span>${expiry}</span></div>
+      <div class="dashboard-buttons">
+        <button class="btn-primary" id="saveDataBtn" style="margin-top:0;">💾 Save Data</button>
+        <button class="btn-primary btn-warning" id="deleteDataBtn">🗑️ Delete My Data</button>
+      </div>
+      <div id="dashboardMsg" class="message" style="margin-top:20px;"></div>
+    </div>`;
+  document.getElementById('saveDataBtn')?.addEventListener('click', async () => {
+    await saveCurrentUserData();
+    const msgDiv = document.getElementById('dashboardMsg');
+    msgDiv.textContent = '✅ All data saved successfully!';
+    msgDiv.className = 'message show success-msg';
+    setTimeout(() => msgDiv.className = 'message', 3000);
+  });
+  document.getElementById('deleteDataBtn')?.addEventListener('click', async () => {
+    if (confirm('⚠️ This will permanently delete all your stored data (favorites, service expiry). Cannot be undone. Continue?')) {
+      userFavorites.clear();
+      userServiceExpiry = Date.now() + 30 * 86400000;
+      await saveCurrentUserData();
+      localStorage.setItem('service_expiry', userServiceExpiry.toString());
+      const msgDiv = document.getElementById('dashboardMsg');
+      msgDiv.textContent = '🗑️ Data deleted. Favorites reset, service renewed.';
+      msgDiv.className = 'message show success-msg';
+      setTimeout(() => { msgDiv.className = 'message'; renderGrid(true); }, 4000);
+    }
+  });
+  resetFocus();
+}
+
+function updateServicePage() {
+  const exp = userServiceExpiry || parseInt(localStorage.getItem('service_expiry') || '0');
+  const now = Date.now();
+  const diff = exp - now;
+  const expired = diff <= 0;
+  const remainingDays = Math.max(0, Math.floor(diff / 86400000));
+  const percent = Math.min(100, (remainingDays / 30) * 100);
+  let countdown = '';
+  if (!expired) {
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    countdown = `${d}d ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  } else countdown = 'Expired';
+  $('grid-scroll').innerHTML = `
+    <div class="service-container">
+      <div class="service-card">
+        <div class="service-title">⚙️ Service Status</div>
+        <div class="service-expiry"><strong>Service due:</strong> ${exp ? new Date(exp).toLocaleString() : 'None'}</div>
+        <div class="service-countdown">${countdown}</div>
+        <div class="service-progress"><div class="service-progress-fill" style="width:${percent}%;"></div></div>
+        <div class="service-note">${expired ? '❌ Service expired. Contact support.' : `✅ Active for ${remainingDays} more days.`}</div>
+        <button class="btn-primary" id="manualRefreshBtn" style="margin-top:20px;">🔄 Refresh Playlists</button>
+      </div>
+    </div>`;
+  document.getElementById('manualRefreshBtn')?.addEventListener('click', () => { refreshSpecialPlaylist(); showToast('Refreshing playlists...'); });
+  resetFocus();
+}
+
+function forceFullGrid() {
+  if (currentView !== 'channels' && currentView !== 'favorites') return;
+  const data = getViewData();
+  if (data.length) { displayedCount = data.length; renderGrid(true); $('grid-scroll').scrollTop = 0; }
+}
+
+function switchView(view) {
+  currentView = view; currentSearch = ''; $('search-input').value = '';
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.sb-item[data-view="${view}"]`)?.classList.add('active');
+  if (view === 'service') updateServicePage();
+  else if (view === 'dashboard') showDashboard();
+  else {
+    $('grid-scroll').innerHTML = '<div class="channel-grid" id="channel-grid"></div>';
+    renderGrid(true);
+  }
+  $('sidebar').classList.remove('open');
+  resetFocus();
+}
+
+// ==================== PLAYER ====================
+function cleanupPlayer() {
+  if (hlsInst) { hlsInst.destroy(); hlsInst = null; }
+  if (dashInst) { dashInst.reset(); dashInst = null; }
+  const v = $('v-player');
+  v.pause(); v.src = ''; v.load();
+  $('e-player').style.display = 'none'; $('e-player').src = '';
+  $('v-player').style.display = 'block';
+  $('player-spinner').style.display = 'none';
+  $('player-msg').style.display = 'none';
+}
+
+function updatePlayerFavButton() {
+  if (!currentPlayingChannel) return;
+  const isFav = userFavorites.has(currentPlayingChannel.stream);
+  $('player-fav-btn').textContent = isFav ? '♥' : '♡';
+  if (isFav) $('player-fav-btn').classList.add('on'); else $('player-fav-btn').classList.remove('on');
+}
+
+function togglePlayerFavorite() {
+  if (!currentPlayingChannel) return;
+  const stream = currentPlayingChannel.stream;
+  if (userFavorites.has(stream)) userFavorites.delete(stream); else userFavorites.add(stream);
+  saveCurrentUserData(); updatePlayerFavButton(); renderGrid(true);
+}
+
+function playChannel(ch) {
+  cleanupPlayer(); currentPlayingChannel = ch;
+  $('player-ch-name').textContent = ch.name;
+  const img = $('player-logo-img');
+  img.src = ch.logo || ''; img.onerror = () => { img.style.display='none'; };
+  updatePlayerFavButton();
+  $('home-ui').classList.remove('active');
+  setTimeout(() => {
+    $('home-ui').classList.remove('visible');
+    $('player-stage').classList.add('visible');
+    setTimeout(() => $('player-stage').classList.add('active'), 40);
+    loadStreamWithRetry(ch.stream, 0);
+  }, 280);
+  resetFocus();
+}
+
+function backToHome() {
+  cleanupPlayer(); currentPlayingChannel = null;
+  $('player-stage').classList.remove('active');
+  setTimeout(() => {
+    $('player-stage').classList.remove('visible');
+    $('home-ui').classList.add('visible');
+    setTimeout(() => { $('home-ui').classList.add('active'); resetFocus(); renderGrid(true); }, 40);
+  }, 280);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.9);color:gold;padding:12px 24px;border-radius:40px;z-index:10000;font-weight:700;';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+async function loadStreamWithRetry(url, attempt) {
+  const maxAttempts = 3;
+  try { await loadStream(url); }
+  catch(err) {
+    if (attempt + 1 < maxAttempts) {
+      showToast(`Retrying stream (${attempt+2}/${maxAttempts})...`);
+      setTimeout(() => loadStreamWithRetry(url, attempt+1), 2000);
+    } else {
+      showToast('Stream failed after multiple attempts.');
+      $('player-msg').style.display = 'block';
+      $('player-msg').textContent = '❌ Stream unavailable';
+      setTimeout(() => { $('player-msg').style.display = 'none'; }, 4000);
+    }
+  }
+}
+
+function loadStream(url) {
+  return new Promise((resolve, reject) => {
+    const video = $('v-player');
+    $('player-spinner').style.display = 'block';
+    const timeout = setTimeout(() => reject(new Error('Timeout')), 30000);
+    const isWeb = isWebEmbed(url);
+    const isHLS = !isWeb && /\.m3u8/i.test(url);
+    if (isWeb) {
+      $('v-player').style.display = 'none';
+      $('e-player').src = url; $('e-player').style.display = 'block';
+      $('e-player').onload = () => { clearTimeout(timeout); $('player-spinner').style.display='none'; resolve(); };
+      $('e-player').onerror = () => { clearTimeout(timeout); reject(new Error('iframe failed')); };
+    } else if (isHLS && typeof Hls !== 'undefined' && Hls.isSupported()) {
+      const hls = new Hls();
+      hls.loadSource(url); hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(()=>{}); clearTimeout(timeout); $('player-spinner').style.display='none'; resolve(); });
+      hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) { clearTimeout(timeout); reject(new Error('HLS error')); } });
+      hlsInst = hls;
+    } else {
+      video.src = url; video.play().catch(()=>{});
+      video.oncanplay = () => { clearTimeout(timeout); $('player-spinner').style.display='none'; resolve(); };
+      video.onerror  = () => { clearTimeout(timeout); reject(new Error('Video error')); };
+    }
+  });
+}
+
+// ==================== KEYBOARD NAVIGATION ====================
+function getVisibleCards() { const grid = $('channel-grid'); return grid ? Array.from(grid.querySelectorAll('.ch-card')) : []; }
+function getColumnsCount() {
+  const cards = getVisibleCards(); if (!cards.length) return 1;
+  const firstTop = cards[0].getBoundingClientRect().top; let cols = 0;
+  for (let c of cards) { if (Math.abs(c.getBoundingClientRect().top - firstTop) < 10) cols++; else break; }
+  return cols || 1;
+}
+function updateFocus(idx, scroll) {
+  const cards = getVisibleCards(); if (!cards.length) { currentFocusIndex = -1; return; }
+  if (idx < 0) idx = 0; if (idx >= cards.length) idx = cards.length - 1;
+  currentFocusIndex = idx;
+  cards.forEach((c, i) => { if (i === idx) c.classList.add('focused'); else c.classList.remove('focused'); });
+  if (scroll && cards[idx]) cards[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function setSidebarFocus(idx) {
+  if (idx < 0 || idx >= sidebarItems.length) { focusedSidebarIndex = -1; return; }
+  focusedSidebarIndex = idx;
+  sidebarItems.forEach((item, i) => { if (i === idx) item.classList.add('focused'); else item.classList.remove('focused'); });
+}
+function setTopBarFocus(idx) {
+  if (idx < 0 || idx >= topBarElements.length) { topBarFocusIndex = -1; return; }
+  topBarFocusIndex = idx; topBarElements.forEach((el, i) => { if (i === idx) el.focus(); });
+}
+function resetFocus() {
+  currentFocusIndex = -1; setSidebarFocus(-1); setTopBarFocus(-1);
+  const cards = getVisibleCards(); cards.forEach(c => c.classList.remove('focused'));
+  if (cards.length && currentView !== 'service' && currentView !== 'dashboard') updateFocus(0, true);
+}
+function handleArrowKey(e) {
+  if ($('player-stage').classList.contains('visible')) { if (e.key === 'Escape') { e.preventDefault(); backToHome(); } return; }
+  if ($('player-sidebar').classList.contains('open')) { if (e.key === 'Escape') { e.preventDefault(); $('player-sidebar').classList.remove('open'); } return; }
+  const cards = getVisibleCards(); const hasCards = cards.length > 0; const cols = getColumnsCount();
+  const sidebarOpen = $('sidebar').classList.contains('open');
+  const isSidebarFocused = focusedSidebarIndex !== -1; const isTopBarFocused = topBarFocusIndex !== -1;
+  switch(e.key) {
+    case 'ArrowLeft': e.preventDefault();
+      if (isTopBarFocused && topBarFocusIndex > 0) setTopBarFocus(topBarFocusIndex-1);
+      else if (isSidebarFocused && focusedSidebarIndex > 0) setSidebarFocus(focusedSidebarIndex-1);
+      else if (hasCards && !isSidebarFocused && !isTopBarFocused && currentFocusIndex % cols === 0 && sidebarOpen) setSidebarFocus(0);
+      else if (hasCards && !isSidebarFocused && !isTopBarFocused) { let ni = currentFocusIndex-1; if (ni >= 0 && ni % cols !== cols-1) updateFocus(ni, true); }
+      break;
+    case 'ArrowRight': e.preventDefault();
+      if (isTopBarFocused && topBarFocusIndex < topBarElements.length-1) setTopBarFocus(topBarFocusIndex+1);
+      else if (isSidebarFocused) { setSidebarFocus(-1); if (hasCards) updateFocus(0, true); }
+      else if (hasCards && !isTopBarFocused) { let ni = currentFocusIndex+1; if (ni < cards.length && ni % cols !== 0) updateFocus(ni, true); }
+      break;
+    case 'ArrowUp': e.preventDefault();
+      if (isTopBarFocused && topBarFocusIndex === 0) { if (sidebarOpen) setSidebarFocus(0); else if (hasCards) updateFocus(0, true); setTopBarFocus(-1); }
+      else if (isSidebarFocused && focusedSidebarIndex > 0) setSidebarFocus(focusedSidebarIndex-1);
+      else if (hasCards && !isSidebarFocused && !isTopBarFocused) { let ni = currentFocusIndex-cols; if (ni >= 0) updateFocus(ni, true); }
+      break;
+    case 'ArrowDown': e.preventDefault();
+      if (!isTopBarFocused && !isSidebarFocused && hasCards) { let ni = currentFocusIndex+cols; if (ni < cards.length) updateFocus(ni, true); }
+      else if (isSidebarFocused && focusedSidebarIndex < sidebarItems.length-1) setSidebarFocus(focusedSidebarIndex+1);
+      break;
+    case 'Enter':
+      if (isSidebarFocused && sidebarItems[focusedSidebarIndex]) sidebarItems[focusedSidebarIndex].click();
+      else if (hasCards && currentFocusIndex >= 0 && cards[currentFocusIndex]) cards[currentFocusIndex].click();
+      break;
+    case 'Escape':
+      if ($('sidebar').classList.contains('open')) { $('sidebar').classList.remove('open'); setSidebarFocus(-1); }
+      break;
+  }
+}
+window.addEventListener('keydown', handleArrowKey);
+
+const gridObserver = new MutationObserver(() => {
+  if (currentView !== 'service' && currentView !== 'dashboard' && !$('player-stage').classList.contains('visible')) resetFocus();
+});
+const initialGrid = $('channel-grid');
+if (initialGrid) gridObserver.observe(initialGrid, { childList: true, subtree: true });
+
+// ==================== EVENTS ====================
+document.querySelectorAll('.sb-item').forEach(el => el.addEventListener('click', () => switchView(el.getAttribute('data-view'))));
+document.querySelectorAll('.sb-link[data-external]').forEach(el => el.addEventListener('click', () => window.open(el.getAttribute('data-external'), '_blank')));
+$('nav-logout').addEventListener('click', () => {
+  if (confirm('Sign out?')) { localStorage.removeItem('slixx_session'); localStorage.removeItem('service_expiry'); sessionStorage.clear(); location.reload(); }
+});
+$('main-menu-toggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+$('search-input').addEventListener('input', (e) => {
+  currentSearch = e.target.value.trim().toLowerCase();
+  if (currentSearch && currentView === 'home') switchView('channels'); else renderGrid(true);
+});
+$('player-fav-btn').addEventListener('click', togglePlayerFavorite);
+$('player-menu-btn').addEventListener('click', () => $('player-sidebar').classList.toggle('open'));
+$('player-sidebar-back').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); backToHome(); });
+$('player-sidebar-allchannels').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); backToHome(); setTimeout(() => switchView('channels'), 200); });
+$('player-sidebar-favorites').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); backToHome(); setTimeout(() => switchView('favorites'), 200); });
+$('player-sidebar-tvguide').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); window.open('https://slixxtvguide.pages.dev/', '_blank'); });
+$('player-sidebar-more').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); window.open('https://redirectportalhd.pages.dev/', '_blank'); });
+$('player-sidebar-backtosearch').addEventListener('click', () => { $('player-sidebar').classList.remove('open'); backToHome(); setTimeout(() => { $('search-input').focus(); $('search-input').select(); }, 300); });
+$('open-grid-btn').addEventListener('click', () => forceFullGrid());
+$('grid-scroll').addEventListener('scroll', () => {
+  if (currentView !== 'channels' && currentView !== 'favorites') return;
+  const { scrollTop, scrollHeight, clientHeight } = $('grid-scroll');
+  if (scrollTop + clientHeight >= scrollHeight - 300) { const data = getViewData(); if (displayedCount < data.length) renderGrid(false); }
+});
+
+// ==================== BACKGROUND CHANNEL LOADING ====================
+async function fetchRemoteIndexes() {
+  let urls = [];
+  for (let src of REMOTE_INDEXES) {
+    try {
+      let text = await proxyFetch(src);
+      if (text && src.endsWith('.json')) {
+        try { let d = JSON.parse(text); let arr = d.playlists || d.urls || []; for (let item of arr) if (typeof item === 'string' && item.startsWith('http')) urls.push(item); } catch {}
+      } else if (text) {
+        text.split(/\r?\n/).forEach(l => { let ll = l.trim(); if (ll && !ll.startsWith('#') && ll.startsWith('http')) urls.push(ll); });
+      }
+    } catch {}
+  }
+  return [...new Set(urls)];
+}
+
+async function backgroundLoad() {
+  let remote = await fetchRemoteIndexes();
+  let all = [...new Set([...HARDCODED_URLS, ...remote].map(normalizeUrl))];
+  totalPlaylists = all.length; $('stat-pl').textContent = totalPlaylists;
+  let queue = [...all];
+  async function worker() {
+    while (!stopLoading && queue.length) {
+      let url = queue.shift(); playlistsProcessed++; $('stat-pr').textContent = playlistsProcessed;
+      $('ld-status').textContent = `[${playlistsProcessed}/${totalPlaylists}] ${url.slice(0,60)}`;
+      let text = await proxyFetch(url);
+      if (text && !stopLoading) { let ch = parseContent(text, false); if (ch.length) addChannels(ch); let pct = Math.min(100, Math.round((playlistsProcessed/totalPlaylists)*100)); $('ld-progress').style.width = `${pct}%`; }
+      await new Promise(r => setTimeout(r, 20));
+    }
+  }
+  let workers = []; for (let i=0; i<5; i++) workers.push(worker()); await Promise.all(workers);
+}
+
+async function startLoading() {
+  await loadUserSpecificData();
+  masterDb = []; stopLoading = false; playlistsProcessed = 0; proxyIdx = 0;
+  $('ld-progress').style.width = '0%'; $('ld-count').textContent = 'Channels found: 0';
+  $('loading-screen').style.display = 'flex';
+  let elapsed = 0;
+  let timer = setInterval(() => {
+    elapsed++; let rem = Math.max(0, 35-elapsed); $('ld-timer').textContent = `${rem}s remaining`;
+    let tp = (elapsed/35)*100; let cur = parseFloat($('ld-progress').style.width)||0;
+    if (tp > cur) $('ld-progress').style.width = `${Math.min(100,tp)}%`;
+    if (elapsed >= 35) clearInterval(timer);
+  }, 1000);
+  let loadPromise = backgroundLoad();
+  await new Promise(r => setTimeout(r, 35000));
+  stopLoading = true; await loadPromise;
+  await refreshSpecialPlaylist();
+  if (refreshInterval) clearInterval(refreshInterval);
+  refreshInterval = setInterval(refreshSpecialPlaylist, REFRESH_INTERVAL_MS);
+  $('loading-screen').classList.add('hidden');
+  $('home-ui').classList.add('visible');
+  setTimeout(() => {
+    $('home-ui').classList.add('active');
+    // Re-attach grid observer after DOM change
+    const g = $('channel-grid');
+    if (g) gridObserver.observe(g, { childList: true, subtree: true });
+    renderGrid(true); resetFocus();
+  }, 50);
+  startCountdown();
+}
+
+function startCountdown() {
+  let tick = () => {
+    let exp = userServiceExpiry || parseInt(localStorage.getItem('service_expiry') || '0');
+    if (!exp) return;
+    let diff = exp - Date.now();
+    if (diff <= 0) { $('countdown-display').innerText = 'Expired'; return; }
+    let d = Math.floor(diff/86400000); let h = Math.floor((diff%86400000)/3600000);
+    let m = Math.floor((diff%3600000)/60000); let s = Math.floor((diff%60000)/1000);
+    $('countdown-display').innerText = `${d}d ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  };
+  tick(); setInterval(tick, 1000);
+}
+
+window.addEventListener('popstate', () => {
+  if ($('player-stage').classList.contains('active')) { backToHome(); history.pushState(null, '', location.href); }
+});
+setInterval(() => { if (currentView === 'service') updateServicePage(); }, 1000);
+
+})();
+</script>
+</body>
+</html>
